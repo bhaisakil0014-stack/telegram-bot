@@ -1,0 +1,802 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>CoinVault — Invest & Earn</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Space+Mono:wght@400;700&display=swap');
+
+  :root {
+    --bg: #0a0e1a;
+    --bg2: #111827;
+    --bg3: #1a2236;
+    --accent: #f0c040;
+    --accent2: #f97316;
+    --green: #22d3a0;
+    --red: #f43f5e;
+    --text: #f0f4ff;
+    --muted: #6b7a99;
+    --border: #1e2d45;
+    --card: #141c2e;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    font-family: 'Space Grotesk', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* NAV */
+  .nav {
+    position: fixed; bottom: 0; left: 0; right: 0;
+    background: var(--bg2);
+    border-top: 1px solid var(--border);
+    display: flex;
+    z-index: 100;
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+  .nav-btn {
+    flex: 1; padding: 12px 4px 8px;
+    display: flex; flex-direction: column; align-items: center; gap: 4px;
+    background: none; border: none; cursor: pointer;
+    color: var(--muted); font-size: 10px; font-family: inherit;
+    transition: color 0.2s;
+  }
+  .nav-btn.active { color: var(--accent); }
+  .nav-btn svg { width: 22px; height: 22px; }
+
+  /* PAGES */
+  .page { display: none; padding: 16px 16px 90px; }
+  .page.active { display: block; }
+
+  /* HEADER */
+  .header {
+    background: linear-gradient(135deg, #0f1f3d 0%, #1a2a4a 100%);
+    border-radius: 20px;
+    padding: 20px;
+    margin-bottom: 16px;
+    border: 1px solid var(--border);
+    position: relative;
+    overflow: hidden;
+  }
+  .header::before {
+    content: '';
+    position: absolute; top: -30px; right: -30px;
+    width: 120px; height: 120px;
+    background: radial-gradient(circle, rgba(240,192,64,0.15) 0%, transparent 70%);
+    border-radius: 50%;
+  }
+  .header-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+  .user-info { display: flex; align-items: center; gap: 10px; }
+  .avatar {
+    width: 40px; height: 40px; border-radius: 50%;
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    display: flex; align-items: center; justify-content: center;
+    font-weight: 700; font-size: 16px; color: var(--bg);
+  }
+  .user-name { font-size: 14px; font-weight: 600; }
+  .user-level { font-size: 11px; color: var(--accent); }
+  .daily-badge {
+    background: var(--accent); color: var(--bg);
+    border-radius: 20px; padding: 6px 12px;
+    font-size: 11px; font-weight: 700; cursor: pointer;
+    border: none; font-family: inherit;
+    animation: pulse 2s infinite;
+  }
+  @keyframes pulse { 0%,100%{transform:scale(1)} 50%{transform:scale(1.05)} }
+
+  .balance-label { font-size: 11px; color: var(--muted); margin-bottom: 4px; }
+  .balance-amount {
+    font-family: 'Space Mono', monospace;
+    font-size: 32px; font-weight: 700;
+    color: var(--accent);
+    letter-spacing: -1px;
+  }
+  .balance-usd { font-size: 12px; color: var(--muted); margin-top: 2px; }
+
+  .stats-row { display: flex; gap: 8px; margin-top: 14px; }
+  .stat-pill {
+    flex: 1; background: rgba(255,255,255,0.05);
+    border-radius: 10px; padding: 8px 10px;
+    text-align: center;
+  }
+  .stat-pill .v { font-size: 14px; font-weight: 700; color: var(--green); }
+  .stat-pill .l { font-size: 10px; color: var(--muted); margin-top: 2px; }
+
+  /* CARDS */
+  .section-title { font-size: 13px; color: var(--muted); font-weight: 600; letter-spacing: 1px; text-transform: uppercase; margin-bottom: 10px; }
+
+  .plans-grid { display: flex; flex-direction: column; gap: 10px; }
+  .plan-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 16px;
+    cursor: pointer;
+    transition: border-color 0.2s, transform 0.1s;
+    position: relative;
+    overflow: hidden;
+  }
+  .plan-card:active { transform: scale(0.98); }
+  .plan-card.hot { border-color: var(--accent); }
+  .plan-card::before {
+    content: '';
+    position: absolute; top: 0; left: 0; right: 0; height: 2px;
+    background: linear-gradient(90deg, var(--accent), var(--accent2));
+    opacity: 0;
+    transition: opacity 0.2s;
+  }
+  .plan-card.hot::before { opacity: 1; }
+  .hot-badge {
+    position: absolute; top: 12px; right: 12px;
+    background: var(--accent); color: var(--bg);
+    font-size: 9px; font-weight: 700; padding: 3px 8px;
+    border-radius: 20px;
+  }
+  .plan-top { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; }
+  .plan-icon {
+    width: 44px; height: 44px; border-radius: 12px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 20px;
+  }
+  .plan-name { font-size: 16px; font-weight: 700; }
+  .plan-desc { font-size: 12px; color: var(--muted); margin-top: 2px; }
+  .plan-stats { display: flex; justify-content: space-between; }
+  .plan-stat .v { font-size: 18px; font-weight: 700; color: var(--green); }
+  .plan-stat .l { font-size: 10px; color: var(--muted); }
+  .invest-btn {
+    width: 100%; margin-top: 12px;
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    color: var(--bg); border: none; border-radius: 10px;
+    padding: 10px; font-size: 13px; font-weight: 700;
+    cursor: pointer; font-family: inherit;
+    transition: opacity 0.2s;
+  }
+  .invest-btn:active { opacity: 0.8; }
+
+  /* ACTIVE INVESTMENTS */
+  .investment-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 14px;
+    margin-bottom: 10px;
+  }
+  .inv-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+  .inv-name { font-size: 14px; font-weight: 600; }
+  .inv-status {
+    font-size: 10px; font-weight: 700; padding: 3px 8px;
+    border-radius: 20px; background: rgba(34,211,160,0.15); color: var(--green);
+  }
+  .inv-progress { height: 6px; background: var(--border); border-radius: 3px; margin-bottom: 8px; overflow: hidden; }
+  .inv-progress-bar { height: 100%; border-radius: 3px; background: linear-gradient(90deg, var(--green), #06b6d4); transition: width 0.5s; }
+  .inv-row { display: flex; justify-content: space-between; font-size: 12px; color: var(--muted); }
+  .inv-row span:last-child { color: var(--green); font-weight: 600; }
+
+  /* WALLET */
+  .wallet-card {
+    background: linear-gradient(135deg, #1a1f3a, #0f172a);
+    border: 1px solid var(--border);
+    border-radius: 20px; padding: 20px; margin-bottom: 16px;
+  }
+  .wallet-label { font-size: 11px; color: var(--muted); margin-bottom: 6px; }
+  .wallet-amount { font-family: 'Space Mono', monospace; font-size: 28px; font-weight: 700; color: var(--accent); }
+  .wallet-actions { display: flex; gap: 10px; margin-top: 16px; }
+  .wallet-btn {
+    flex: 1; padding: 12px; border-radius: 12px;
+    border: none; cursor: pointer; font-family: inherit;
+    font-size: 13px; font-weight: 700; display: flex;
+    align-items: center; justify-content: center; gap: 6px;
+    transition: opacity 0.2s;
+  }
+  .wallet-btn:active { opacity: 0.8; }
+  .wallet-btn.deposit { background: var(--green); color: var(--bg); }
+  .wallet-btn.withdraw { background: var(--bg3); color: var(--text); border: 1px solid var(--border); }
+
+  .tx-list { margin-top: 8px; }
+  .tx-item {
+    display: flex; align-items: center; gap: 12px;
+    padding: 12px 0; border-bottom: 1px solid var(--border);
+  }
+  .tx-icon {
+    width: 36px; height: 36px; border-radius: 10px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 16px; flex-shrink: 0;
+  }
+  .tx-icon.earn { background: rgba(34,211,160,0.15); }
+  .tx-icon.invest { background: rgba(240,192,64,0.15); }
+  .tx-icon.ref { background: rgba(139,92,246,0.15); }
+  .tx-info { flex: 1; }
+  .tx-name { font-size: 13px; font-weight: 600; }
+  .tx-time { font-size: 11px; color: var(--muted); }
+  .tx-amount { font-size: 14px; font-weight: 700; }
+  .tx-amount.plus { color: var(--green); }
+  .tx-amount.minus { color: var(--red); }
+
+  /* REFERRAL */
+  .ref-card {
+    background: linear-gradient(135deg, #1a1230, #0f172a);
+    border: 1px solid #2d1f5e;
+    border-radius: 20px; padding: 20px; margin-bottom: 16px; text-align: center;
+  }
+  .ref-icon { font-size: 40px; margin-bottom: 10px; }
+  .ref-title { font-size: 18px; font-weight: 700; margin-bottom: 6px; }
+  .ref-desc { font-size: 13px; color: var(--muted); margin-bottom: 16px; }
+  .ref-bonus { font-size: 28px; font-weight: 700; color: #a78bfa; }
+  .ref-bonus-label { font-size: 12px; color: var(--muted); }
+  .ref-link-box {
+    background: var(--bg3); border: 1px solid var(--border);
+    border-radius: 12px; padding: 12px 14px;
+    display: flex; align-items: center; justify-content: space-between;
+    margin-top: 14px;
+  }
+  .ref-link { font-size: 12px; color: var(--muted); font-family: 'Space Mono', monospace; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1; }
+  .copy-btn {
+    background: var(--accent); color: var(--bg);
+    border: none; border-radius: 8px; padding: 6px 12px;
+    font-size: 11px; font-weight: 700; cursor: pointer;
+    font-family: inherit; margin-left: 10px; flex-shrink: 0;
+  }
+  .ref-stats { display: flex; gap: 10px; margin-top: 14px; }
+  .ref-stat { flex: 1; background: var(--bg3); border-radius: 12px; padding: 12px; text-align: center; }
+  .ref-stat .v { font-size: 20px; font-weight: 700; color: #a78bfa; }
+  .ref-stat .l { font-size: 10px; color: var(--muted); }
+
+  /* LEADERBOARD */
+  .lb-item {
+    display: flex; align-items: center; gap: 12px;
+    padding: 12px; background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 14px; margin-bottom: 8px;
+  }
+  .lb-rank { font-family: 'Space Mono', monospace; font-size: 16px; font-weight: 700; width: 28px; text-align: center; }
+  .lb-rank.gold { color: #fbbf24; }
+  .lb-rank.silver { color: #94a3b8; }
+  .lb-rank.bronze { color: #b45309; }
+  .lb-avatar {
+    width: 38px; height: 38px; border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-weight: 700; font-size: 15px; color: var(--bg); flex-shrink: 0;
+  }
+  .lb-name { flex: 1; font-size: 14px; font-weight: 600; }
+  .lb-sub { font-size: 11px; color: var(--muted); }
+  .lb-coins { font-family: 'Space Mono', monospace; font-size: 14px; font-weight: 700; color: var(--accent); }
+
+  /* MODAL */
+  .modal-overlay {
+    display: none; position: fixed; inset: 0;
+    background: rgba(0,0,0,0.7); z-index: 200;
+    align-items: flex-end;
+  }
+  .modal-overlay.open { display: flex; }
+  .modal {
+    background: var(--bg2); border-radius: 24px 24px 0 0;
+    padding: 24px; width: 100%;
+    border-top: 1px solid var(--border);
+    animation: slideUp 0.3s ease;
+  }
+  @keyframes slideUp { from{transform:translateY(100%)} to{transform:translateY(0)} }
+  .modal-handle { width: 36px; height: 4px; background: var(--border); border-radius: 2px; margin: 0 auto 20px; }
+  .modal-title { font-size: 18px; font-weight: 700; margin-bottom: 6px; }
+  .modal-desc { font-size: 13px; color: var(--muted); margin-bottom: 20px; }
+  .amount-display {
+    background: var(--bg3); border-radius: 14px;
+    padding: 16px; text-align: center; margin-bottom: 16px;
+  }
+  .amount-display input {
+    background: none; border: none; outline: none;
+    font-family: 'Space Mono', monospace; font-size: 28px; font-weight: 700;
+    color: var(--accent); text-align: center; width: 100%;
+  }
+  .amount-sub { font-size: 12px; color: var(--muted); margin-top: 4px; }
+  .quick-amounts { display: flex; gap: 8px; margin-bottom: 16px; }
+  .quick-btn {
+    flex: 1; padding: 8px; background: var(--bg3);
+    border: 1px solid var(--border); border-radius: 8px;
+    color: var(--text); font-size: 12px; font-weight: 600;
+    cursor: pointer; font-family: inherit; transition: border-color 0.2s;
+  }
+  .quick-btn:hover { border-color: var(--accent); color: var(--accent); }
+  .modal-returns {
+    background: rgba(34,211,160,0.08); border: 1px solid rgba(34,211,160,0.2);
+    border-radius: 12px; padding: 14px; margin-bottom: 20px;
+  }
+  .modal-returns-row { display: flex; justify-content: space-between; font-size: 13px; margin-bottom: 6px; }
+  .modal-returns-row:last-child { margin-bottom: 0; font-weight: 700; }
+  .modal-returns-row span:last-child { color: var(--green); }
+  .confirm-btn {
+    width: 100%; padding: 14px;
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    color: var(--bg); border: none; border-radius: 14px;
+    font-size: 15px; font-weight: 700; cursor: pointer;
+    font-family: inherit;
+  }
+  .cancel-btn {
+    width: 100%; padding: 12px; margin-top: 8px;
+    background: none; border: none;
+    color: var(--muted); font-size: 14px; cursor: pointer;
+    font-family: inherit;
+  }
+
+  /* TOAST */
+  .toast {
+    position: fixed; bottom: 90px; left: 50%; transform: translateX(-50%) translateY(20px);
+    background: var(--green); color: var(--bg);
+    padding: 10px 20px; border-radius: 20px;
+    font-size: 13px; font-weight: 700;
+    opacity: 0; transition: all 0.3s; z-index: 300;
+    white-space: nowrap;
+  }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+  .daily-modal .reward-display {
+    text-align: center; padding: 20px 0;
+  }
+  .reward-icon { font-size: 60px; margin-bottom: 10px; }
+  .reward-amount { font-family: 'Space Mono', monospace; font-size: 36px; font-weight: 700; color: var(--accent); }
+  .reward-label { font-size: 13px; color: var(--muted); margin-top: 4px; }
+  .streak-info { display: flex; gap: 6px; justify-content: center; margin: 14px 0; }
+  .streak-day {
+    width: 32px; height: 32px; border-radius: 8px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 11px; font-weight: 700;
+    background: var(--bg3); color: var(--muted); border: 1px solid var(--border);
+  }
+  .streak-day.done { background: var(--accent); color: var(--bg); border-color: var(--accent); }
+  .streak-day.today { background: var(--green); color: var(--bg); border-color: var(--green); animation: pulse 1.5s infinite; }
+</style>
+</head>
+<body>
+
+<!-- PAGES -->
+<div id="page-home" class="page active">
+  <div class="header">
+    <div class="header-top">
+      <div class="user-info">
+        <div class="avatar" id="avatarInitial">U</div>
+        <div>
+          <div class="user-name" id="userName">User</div>
+          <div class="user-level">⚡ Level 3 Investor</div>
+        </div>
+      </div>
+      <button class="daily-badge" onclick="openDailyModal()">🎁 Daily</button>
+    </div>
+    <div class="balance-label">TOTAL BALANCE</div>
+    <div class="balance-amount" id="mainBalance">12,450</div>
+    <div class="balance-usd" id="mainBalanceUSD">≈ $12.45 USD equivalent</div>
+    <div class="stats-row">
+      <div class="stat-pill"><div class="v" id="totalEarned">+2,340</div><div class="l">Total Earned</div></div>
+      <div class="stat-pill"><div class="v" id="activeInvests">3</div><div class="l">Active Plans</div></div>
+      <div class="stat-pill"><div class="v">+8%</div><div class="l">Daily Rate</div></div>
+    </div>
+  </div>
+
+  <div class="section-title">Investment Plans</div>
+  <div class="plans-grid">
+    <div class="plan-card" onclick="openInvestModal('Starter', 5, 500, 10000, '🌱', '#22d3a0')">
+      <div class="plan-top">
+        <div class="plan-icon" style="background:rgba(34,211,160,0.15)">🌱</div>
+        <div>
+          <div class="plan-name">Starter</div>
+          <div class="plan-desc">Perfect for beginners</div>
+        </div>
+      </div>
+      <div class="plan-stats">
+        <div class="plan-stat"><div class="v">5%</div><div class="l">Daily</div></div>
+        <div class="plan-stat"><div class="v">500</div><div class="l">Min coins</div></div>
+        <div class="plan-stat"><div class="v">7 days</div><div class="l">Duration</div></div>
+      </div>
+      <button class="invest-btn">Invest Now</button>
+    </div>
+
+    <div class="plan-card hot" onclick="openInvestModal('Growth', 8, 2000, 50000, '🚀', '#f0c040')">
+      <div class="hot-badge">🔥 HOT</div>
+      <div class="plan-top">
+        <div class="plan-icon" style="background:rgba(240,192,64,0.15)">🚀</div>
+        <div>
+          <div class="plan-name">Growth</div>
+          <div class="plan-desc">Most popular choice</div>
+        </div>
+      </div>
+      <div class="plan-stats">
+        <div class="plan-stat"><div class="v">8%</div><div class="l">Daily</div></div>
+        <div class="plan-stat"><div class="v">2,000</div><div class="l">Min coins</div></div>
+        <div class="plan-stat"><div class="v">14 days</div><div class="l">Duration</div></div>
+      </div>
+      <button class="invest-btn">Invest Now</button>
+    </div>
+
+    <div class="plan-card" onclick="openInvestModal('Elite', 12, 10000, 999999, '💎', '#a78bfa')">
+      <div class="plan-top">
+        <div class="plan-icon" style="background:rgba(167,139,250,0.15)">💎</div>
+        <div>
+          <div class="plan-name">Elite</div>
+          <div class="plan-desc">Maximum returns</div>
+        </div>
+      </div>
+      <div class="plan-stats">
+        <div class="plan-stat"><div class="v">12%</div><div class="l">Daily</div></div>
+        <div class="plan-stat"><div class="v">10,000</div><div class="l">Min coins</div></div>
+        <div class="plan-stat"><div class="v">30 days</div><div class="l">Duration</div></div>
+      </div>
+      <button class="invest-btn">Invest Now</button>
+    </div>
+  </div>
+
+  <div class="section-title" style="margin-top:20px">Active Investments</div>
+  <div id="activeInvestmentsList"></div>
+</div>
+
+<div id="page-wallet" class="page">
+  <div class="wallet-card">
+    <div class="wallet-label">AVAILABLE BALANCE</div>
+    <div class="wallet-amount" id="walletBalance">12,450 <span style="font-size:14px;color:var(--muted)">coins</span></div>
+    <div class="wallet-actions">
+      <button class="wallet-btn deposit" onclick="showToast('💰 Deposit feature coming soon!')">⬇️ Deposit</button>
+      <button class="wallet-btn withdraw" onclick="openWithdrawModal()">⬆️ Withdraw</button>
+    </div>
+  </div>
+
+  <div class="section-title">Transaction History</div>
+  <div class="tx-list" id="txList"></div>
+</div>
+
+<div id="page-referral" class="page">
+  <div class="ref-card">
+    <div class="ref-icon">🤝</div>
+    <div class="ref-title">Invite & Earn</div>
+    <div class="ref-desc">Get bonus coins for every friend you invite!</div>
+    <div class="ref-bonus" id="refBonus">500</div>
+    <div class="ref-bonus-label">coins per referral</div>
+    <div class="ref-link-box">
+      <div class="ref-link" id="refLink">t.me/CoinVaultBot?start=ref_user123</div>
+      <button class="copy-btn" onclick="copyRef()">Copy</button>
+    </div>
+    <div class="ref-stats">
+      <div class="ref-stat"><div class="v" id="refCount">7</div><div class="l">Friends Invited</div></div>
+      <div class="ref-stat"><div class="v" id="refEarned">3,500</div><div class="l">Coins Earned</div></div>
+    </div>
+  </div>
+
+  <div class="section-title">Leaderboard</div>
+  <div id="leaderboardList"></div>
+</div>
+
+<!-- BOTTOM NAV -->
+<nav class="nav">
+  <button class="nav-btn active" onclick="showPage('home', this)">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+    Home
+  </button>
+  <button class="nav-btn" onclick="showPage('wallet', this)">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/></svg>
+    Wallet
+  </button>
+  <button class="nav-btn" onclick="showPage('referral', this)">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 00-3-3.87"/><path d="M16 3.13a4 4 0 010 7.75"/></svg>
+    Referral
+  </button>
+</nav>
+
+<!-- INVEST MODAL -->
+<div class="modal-overlay" id="investModal" onclick="if(event.target===this)closeModal('investModal')">
+  <div class="modal">
+    <div class="modal-handle"></div>
+    <div class="modal-title" id="modalTitle">Invest in Starter</div>
+    <div class="modal-desc" id="modalDesc">Earn 5% daily for 7 days</div>
+    <div class="amount-display">
+      <input type="number" id="investAmount" value="500" oninput="updateReturns()" />
+      <div class="amount-sub">coins to invest</div>
+    </div>
+    <div class="quick-amounts">
+      <button class="quick-btn" onclick="setAmount(500)">500</button>
+      <button class="quick-btn" onclick="setAmount(1000)">1K</button>
+      <button class="quick-btn" onclick="setAmount(5000)">5K</button>
+      <button class="quick-btn" onclick="setAmount(10000)">10K</button>
+    </div>
+    <div class="modal-returns">
+      <div class="modal-returns-row"><span>Daily Earnings</span><span id="dailyReturn">+25 coins</span></div>
+      <div class="modal-returns-row"><span>Duration</span><span id="modalDays">7 days</span></div>
+      <div class="modal-returns-row"><span>Total Return</span><span id="totalReturn">+175 coins</span></div>
+      <div class="modal-returns-row"><span>Final Balance</span><span id="finalBalance">675 coins</span></div>
+    </div>
+    <button class="confirm-btn" onclick="confirmInvest()">✅ Confirm Investment</button>
+    <button class="cancel-btn" onclick="closeModal('investModal')">Cancel</button>
+  </div>
+</div>
+
+<!-- WITHDRAW MODAL -->
+<div class="modal-overlay" id="withdrawModal" onclick="if(event.target===this)closeModal('withdrawModal')">
+  <div class="modal">
+    <div class="modal-handle"></div>
+    <div class="modal-title">Withdraw Coins</div>
+    <div class="modal-desc">Minimum withdrawal: 1,000 coins</div>
+    <div class="amount-display">
+      <input type="number" id="withdrawAmount" value="1000" />
+      <div class="amount-sub">coins to withdraw</div>
+    </div>
+    <div class="quick-amounts">
+      <button class="quick-btn" onclick="document.getElementById('withdrawAmount').value=1000">1K</button>
+      <button class="quick-btn" onclick="document.getElementById('withdrawAmount').value=5000">5K</button>
+      <button class="quick-btn" onclick="document.getElementById('withdrawAmount').value=10000">10K</button>
+      <button class="quick-btn" onclick="document.getElementById('withdrawAmount').value=state.balance">MAX</button>
+    </div>
+    <div class="modal-returns" style="background:rgba(244,63,94,0.08);border-color:rgba(244,63,94,0.2)">
+      <div class="modal-returns-row"><span>Processing Fee</span><span style="color:var(--red)">-2%</span></div>
+      <div class="modal-returns-row"><span>Processing Time</span><span>24-48 hours</span></div>
+      <div class="modal-returns-row"><span>Status</span><span style="color:var(--accent)">⏳ Pending Review</span></div>
+    </div>
+    <button class="confirm-btn" onclick="confirmWithdraw()">⬆️ Submit Withdrawal</button>
+    <button class="cancel-btn" onclick="closeModal('withdrawModal')">Cancel</button>
+  </div>
+</div>
+
+<!-- DAILY MODAL -->
+<div class="modal-overlay" id="dailyModal" onclick="if(event.target===this)closeModal('dailyModal')">
+  <div class="modal daily-modal">
+    <div class="modal-handle"></div>
+    <div class="modal-title" style="text-align:center">Daily Reward 🎁</div>
+    <div class="reward-display">
+      <div class="reward-icon">🪙</div>
+      <div class="reward-amount" id="dailyRewardAmount">+200</div>
+      <div class="reward-label">coins claimed today!</div>
+    </div>
+    <div class="streak-info" id="streakDays"></div>
+    <div style="text-align:center;font-size:12px;color:var(--muted);margin-bottom:16px">Day <span id="streakCount">3</span> streak — keep going for bigger rewards! 🔥</div>
+    <button class="confirm-btn" id="dailyClaimBtn" onclick="claimDaily()">🎁 Claim Reward</button>
+    <button class="cancel-btn" onclick="closeModal('dailyModal')">Close</button>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// STATE
+const state = {
+  balance: 12450,
+  totalEarned: 2340,
+  streak: 3,
+  lastClaim: null,
+  investments: [
+    { name: 'Growth', rate: 8, amount: 2000, days: 14, daysLeft: 9, earned: 800 },
+    { name: 'Starter', rate: 5, amount: 500, days: 7, daysLeft: 3, earned: 100 },
+    { name: 'Elite', rate: 12, amount: 10000, days: 30, daysLeft: 22, earned: 9600 }
+  ],
+  transactions: [
+    { type: 'earn', icon: '💰', name: 'Daily Earnings', time: '2 hours ago', amount: '+480', plus: true },
+    { type: 'invest', icon: '🚀', name: 'Growth Plan Invested', time: 'Yesterday', amount: '-2,000', plus: false },
+    { type: 'ref', icon: '🤝', name: 'Referral Bonus', time: '2 days ago', amount: '+500', plus: true },
+    { type: 'earn', icon: '🎁', name: 'Daily Reward', time: '2 days ago', amount: '+200', plus: true },
+    { type: 'invest', icon: '💎', name: 'Elite Plan Invested', time: '3 days ago', amount: '-10,000', plus: false },
+  ],
+  leaderboard: [
+    { name: 'Alex K.', coins: 98450, refs: 23, color: '#fbbf24' },
+    { name: 'Sara M.', coins: 76230, refs: 18, color: '#a78bfa' },
+    { name: 'Mike T.', coins: 54890, refs: 14, color: '#22d3a0' },
+    { name: 'Lena R.', coins: 43200, refs: 11, color: '#f97316' },
+    { name: 'James P.', coins: 31760, refs: 8, color: '#06b6d4' },
+    { name: 'You', coins: 12450, refs: 7, color: '#f0c040', isYou: true },
+  ]
+};
+
+let currentPlan = {};
+
+// INIT
+window.onload = () => {
+  // Telegram integration
+  if (window.Telegram?.WebApp) {
+    Telegram.WebApp.ready();
+    Telegram.WebApp.expand();
+    const user = Telegram.WebApp.initDataUnsafe?.user;
+    if (user) {
+      const name = user.first_name || 'User';
+      document.getElementById('userName').textContent = name;
+      document.getElementById('avatarInitial').textContent = name[0].toUpperCase();
+      document.getElementById('refLink').textContent = `t.me/CoinVaultBot?start=ref_${user.id}`;
+    }
+  }
+  renderAll();
+};
+
+function renderAll() {
+  updateBalanceDisplay();
+  renderActiveInvestments();
+  renderTransactions();
+  renderLeaderboard();
+  renderStreakDays();
+}
+
+function updateBalanceDisplay() {
+  document.getElementById('mainBalance').textContent = state.balance.toLocaleString();
+  document.getElementById('mainBalanceUSD').textContent = `≈ $${(state.balance * 0.001).toFixed(2)} USD equivalent`;
+  document.getElementById('walletBalance').innerHTML = `${state.balance.toLocaleString()} <span style="font-size:14px;color:var(--muted)">coins</span>`;
+  document.getElementById('totalEarned').textContent = `+${state.totalEarned.toLocaleString()}`;
+  document.getElementById('activeInvests').textContent = state.investments.length;
+}
+
+function renderActiveInvestments() {
+  const el = document.getElementById('activeInvestmentsList');
+  if (state.investments.length === 0) {
+    el.innerHTML = '<div style="text-align:center;color:var(--muted);padding:20px;font-size:13px">No active investments yet. Start investing above! 🚀</div>';
+    return;
+  }
+  el.innerHTML = state.investments.map(inv => {
+    const progress = Math.round(((inv.days - inv.daysLeft) / inv.days) * 100);
+    const dailyEarn = Math.round(inv.amount * inv.rate / 100);
+    return `
+    <div class="investment-card">
+      <div class="inv-top">
+        <div class="inv-name">${inv.name} Plan</div>
+        <div class="inv-status">✅ Active</div>
+      </div>
+      <div class="inv-progress"><div class="inv-progress-bar" style="width:${progress}%"></div></div>
+      <div class="inv-row">
+        <span>${inv.days - inv.daysLeft}/${inv.days} days</span>
+        <span>+${dailyEarn} coins/day</span>
+      </div>
+      <div class="inv-row" style="margin-top:6px">
+        <span>Invested: ${inv.amount.toLocaleString()}</span>
+        <span>Earned: +${inv.earned.toLocaleString()}</span>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function renderTransactions() {
+  const el = document.getElementById('txList');
+  const typeClass = { earn: 'earn', invest: 'invest', ref: 'ref' };
+  el.innerHTML = state.transactions.map(tx => `
+    <div class="tx-item">
+      <div class="tx-icon ${typeClass[tx.type]}">${tx.icon}</div>
+      <div class="tx-info">
+        <div class="tx-name">${tx.name}</div>
+        <div class="tx-time">${tx.time}</div>
+      </div>
+      <div class="tx-amount ${tx.plus ? 'plus' : 'minus'}">${tx.amount}</div>
+    </div>`).join('');
+}
+
+function renderLeaderboard() {
+  const ranks = ['🥇', '🥈', '🥉'];
+  const rankClass = ['gold', 'silver', 'bronze'];
+  const el = document.getElementById('leaderboardList');
+  el.innerHTML = state.leaderboard.map((u, i) => `
+    <div class="lb-item" style="${u.isYou ? 'border-color:var(--accent);background:rgba(240,192,64,0.05)' : ''}">
+      <div class="lb-rank ${rankClass[i] || ''}">${i < 3 ? ranks[i] : '#' + (i+1)}</div>
+      <div class="lb-avatar" style="background:${u.color}">${u.name[0]}</div>
+      <div>
+        <div class="lb-name">${u.name}${u.isYou ? ' 👈' : ''}</div>
+        <div class="lb-sub">${u.refs} referrals</div>
+      </div>
+      <div class="lb-coins">${u.coins.toLocaleString()}</div>
+    </div>`).join('');
+}
+
+function renderStreakDays() {
+  const el = document.getElementById('streakDays');
+  el.innerHTML = Array.from({length: 7}, (_, i) => {
+    const cls = i < state.streak - 1 ? 'done' : i === state.streak - 1 ? 'today' : '';
+    return `<div class="streak-day ${cls}">${i + 1}</div>`;
+  }).join('');
+  document.getElementById('streakCount').textContent = state.streak;
+}
+
+// NAVIGATION
+function showPage(id, btn) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('page-' + id).classList.add('active');
+  btn.classList.add('active');
+}
+
+// INVEST MODAL
+function openInvestModal(name, rate, min, max, icon, color) {
+  currentPlan = { name, rate, min, max, icon, color };
+  const days = name === 'Starter' ? 7 : name === 'Growth' ? 14 : 30;
+  currentPlan.days = days;
+  document.getElementById('modalTitle').textContent = `Invest in ${name} ${icon}`;
+  document.getElementById('modalDesc').textContent = `Earn ${rate}% daily for ${days} days`;
+  document.getElementById('modalDays').textContent = `${days} days`;
+  document.getElementById('investAmount').value = min;
+  updateReturns();
+  document.getElementById('investModal').classList.add('open');
+}
+
+function setAmount(v) {
+  document.getElementById('investAmount').value = v;
+  updateReturns();
+}
+
+function updateReturns() {
+  const amt = parseInt(document.getElementById('investAmount').value) || 0;
+  const daily = Math.round(amt * currentPlan.rate / 100);
+  const total = daily * currentPlan.days;
+  document.getElementById('dailyReturn').textContent = `+${daily.toLocaleString()} coins`;
+  document.getElementById('totalReturn').textContent = `+${total.toLocaleString()} coins`;
+  document.getElementById('finalBalance').textContent = `${(amt + total).toLocaleString()} coins`;
+}
+
+function confirmInvest() {
+  const amt = parseInt(document.getElementById('investAmount').value) || 0;
+  if (amt < currentPlan.min) { showToast(`⚠️ Minimum is ${currentPlan.min} coins`); return; }
+  if (amt > state.balance) { showToast('❌ Insufficient balance!'); return; }
+  state.balance -= amt;
+  state.investments.unshift({
+    name: currentPlan.name, rate: currentPlan.rate,
+    amount: amt, days: currentPlan.days,
+    daysLeft: currentPlan.days, earned: 0
+  });
+  state.transactions.unshift({
+    type: 'invest', icon: currentPlan.icon,
+    name: `${currentPlan.name} Plan Invested`,
+    time: 'Just now', amount: `-${amt.toLocaleString()}`, plus: false
+  });
+  closeModal('investModal');
+  renderAll();
+  showToast(`✅ Invested ${amt.toLocaleString()} coins in ${currentPlan.name}!`);
+}
+
+// WITHDRAW MODAL
+function openWithdrawModal() {
+  document.getElementById('withdrawModal').classList.add('open');
+}
+
+function confirmWithdraw() {
+  const amt = parseInt(document.getElementById('withdrawAmount').value) || 0;
+  if (amt < 1000) { showToast('⚠️ Minimum withdrawal is 1,000 coins'); return; }
+  if (amt > state.balance) { showToast('❌ Insufficient balance!'); return; }
+  closeModal('withdrawModal');
+  showToast('⏳ Withdrawal request submitted!');
+}
+
+// DAILY MODAL
+function openDailyModal() {
+  const rewards = [100, 150, 200, 250, 300, 400, 500];
+  const reward = rewards[Math.min(state.streak - 1, 6)];
+  document.getElementById('dailyRewardAmount').textContent = `+${reward}`;
+  renderStreakDays();
+  document.getElementById('dailyModal').classList.add('open');
+}
+
+function claimDaily() {
+  const rewards = [100, 150, 200, 250, 300, 400, 500];
+  const reward = rewards[Math.min(state.streak - 1, 6)];
+  state.balance += reward;
+  state.totalEarned += reward;
+  state.streak = Math.min(state.streak + 1, 7);
+  state.transactions.unshift({
+    type: 'earn', icon: '🎁', name: 'Daily Reward',
+    time: 'Just now', amount: `+${reward}`, plus: true
+  });
+  closeModal('dailyModal');
+  renderAll();
+  showToast(`🎁 Claimed ${reward} coins!`);
+}
+
+// REFERRAL
+function copyRef() {
+  const link = document.getElementById('refLink').textContent;
+  navigator.clipboard?.writeText(link).catch(() => {});
+  showToast('📋 Link copied!');
+}
+
+// UTILS
+function closeModal(id) {
+  document.getElementById(id).classList.remove('open');
+}
+
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2500);
+}
+</script>
+</body>
+</html>
